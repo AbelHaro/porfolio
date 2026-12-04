@@ -1,17 +1,32 @@
 ---
 import "../../styles/global.css";
-import { getCollection, type CollectionEntry } from "astro:content";
+import { getCollection, render, type CollectionEntry } from "astro:content";
 
 export async function getStaticPaths() {
   const posts = await getCollection("blog");
   return posts.map((post: CollectionEntry<"blog">) => ({
-    params: { slug: post.slug },
+    params: { slug: post.id },
     props: { post },
   }));
 }
 
 const post = (Astro.props as unknown as { post: CollectionEntry<"blog"> }).post;
-const { Content } = await post.render();
+const { Content, headings } = await render(post);
+const sections: {
+  heading: (typeof headings)[number];
+  children: typeof headings;
+}[] = [];
+
+for (const heading of headings.filter(
+  ({ depth }) => depth === 2 || depth === 3,
+)) {
+  const parent = sections.at(-1);
+  if (heading.depth === 3 && parent?.heading.depth === 2) {
+    parent.children.push(heading);
+  } else {
+    sections.push({ heading, children: [] });
+  }
+}
 ---
 
 <html lang="es">
@@ -37,20 +52,33 @@ const { Content } = await post.render();
       document.documentElement.dataset.theme = theme;
     </script>
   </head>
-  <body>
+  <body class="page-texture">
     <main class="min-h-screen">
       <article
-        class="mx-auto w-full max-w-3xl px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-12 sm:pb-16 space-y-6"
+        class:list={[
+          "mx-auto w-full px-4 pt-6 pb-12 sm:px-6 sm:pt-8 sm:pb-16 lg:px-8",
+          sections.length ? "max-w-6xl" : "max-w-4xl",
+        ]}
       >
         <a
           href="/blog"
-          class="text-sm sm:text-base text-muted-foreground hover:text-foreground transition-colors"
+          class="inline-block text-sm text-muted-foreground transition-colors hover:text-foreground sm:text-base"
         >
           ← Volver al blog
         </a>
-        <header class="space-y-3">
-          <h1 class="text-3xl sm:text-4xl font-bold">{post.data.title}</h1>
-          <p class="text-sm sm:text-base text-muted-foreground">
+        <header class="mt-6 space-y-4 border-b border-border pb-6 sm:pb-8">
+          <h1
+            class="text-3xl sm:text-5xl font-bold tracking-tight text-balance"
+          >
+            {post.data.title}
+          </h1>
+          <p class="max-w-[65ch] text-base sm:text-lg text-muted-foreground">
+            {post.data.description}
+          </p>
+          <time
+            datetime={post.data.date.toISOString()}
+            class="block text-sm text-muted-foreground"
+          >
             {
               post.data.date.toLocaleDateString("es-ES", {
                 year: "numeric",
@@ -58,7 +86,7 @@ const { Content } = await post.render();
                 day: "numeric",
               })
             }
-          </p>
+          </time>
           {
             post.data.tags?.length ? (
               <div class="flex flex-wrap gap-2">
@@ -72,10 +100,148 @@ const { Content } = await post.render();
           }
         </header>
 
-        <div class="space-y-4 text-base sm:text-lg leading-relaxed">
-          <Content />
+        <div
+          class:list={[
+            "mt-6 flex flex-col gap-6",
+            sections.length &&
+              "lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10",
+          ]}
+        >
+          {
+            sections.length > 0 && (
+              <nav
+                id="article-index"
+                aria-labelledby="article-index-title"
+                class="rounded-lg border border-border bg-card p-4 lg:sticky lg:top-8 lg:max-h-[calc(100dvh-4rem)] lg:self-start lg:overflow-y-auto"
+              >
+                <p id="article-index-title" class="mb-2 text-sm font-semibold">
+                  En este artículo
+                </p>
+                <ul class="space-y-1">
+                  {sections.map(({ heading, children }) => (
+                    <li>
+                      <a href={`#${heading.slug}`} class="index-link">
+                        {heading.text}
+                      </a>
+                      {children.length > 0 && (
+                        <ul class="ml-3 space-y-1">
+                          {children.map((child) => (
+                            <li>
+                              <a href={`#${child.slug}`} class="index-link">
+                                {child.text}
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            )
+          }
+          <div
+            class="article-content min-w-0 space-y-5 text-base leading-[1.75] sm:text-lg"
+          >
+            <Content />
+          </div>
         </div>
       </article>
     </main>
   </body>
 </html>
+
+<script>
+  const links = Array.from(
+    document.querySelectorAll<HTMLAnchorElement>("#article-index a"),
+  );
+  const entries = links.flatMap((link) => {
+    const heading = document.getElementById(
+      decodeURIComponent(link.hash.slice(1)),
+    );
+    return heading ? [{ link, heading }] : [];
+  });
+
+  if (entries.length) {
+    let current: HTMLAnchorElement | undefined;
+    let frame = 0;
+
+    function updateSection() {
+      frame = 0;
+      const atEnd =
+        window.scrollY > 0 &&
+        window.scrollY + window.innerHeight >=
+          document.documentElement.scrollHeight - 2;
+      const entry = atEnd
+        ? entries.at(-1)
+        : entries.findLast(
+            ({ heading }) => heading.getBoundingClientRect().top <= 48,
+          );
+      if (current === entry?.link) return;
+      current?.removeAttribute("aria-current");
+      current = entry?.link;
+      current?.setAttribute("aria-current", "location");
+    }
+
+    function scheduleUpdate() {
+      if (!frame) frame = requestAnimationFrame(updateSection);
+    }
+
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate);
+    window.addEventListener("pageshow", scheduleUpdate);
+    new ResizeObserver(scheduleUpdate).observe(
+      document.querySelector(".article-content")!,
+    );
+    updateSection();
+  }
+</script>
+
+<style>
+  .index-link {
+    display: block;
+    padding: 0.4rem 0.5rem;
+    border-radius: 0.35rem;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: var(--muted-foreground);
+    overflow-wrap: anywhere;
+  }
+  .index-link:hover,
+  .index-link[aria-current="location"] {
+    background: var(--muted);
+    color: var(--foreground);
+  }
+  .index-link[aria-current="location"] {
+    font-weight: 600;
+  }
+  .index-link:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
+  .article-content :global(h2[id]),
+  .article-content :global(h3[id]) {
+    scroll-margin-top: 2rem;
+  }
+  .article-content :global(p > code) {
+    overflow-wrap: anywhere;
+  }
+  .article-content :global(h2) {
+    margin-top: 2.5rem;
+    margin-bottom: 1rem;
+    font-size: 1.4rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .article-content :global(ul) {
+    list-style: disc;
+    padding-left: 1.5rem;
+  }
+  .article-content :global(li + li) {
+    margin-top: 0.75rem;
+  }
+  .article-content :global(a) {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+</style>

@@ -157,3 +157,28 @@ summary:focus-visible {
 .dark .text-custom-blue {
   color: #8bb8ff;
 }
+
+.page-texture {
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--foreground) 11%, transparent) 0.6px,
+    transparent 0.9px
+  );
+  background-size: 15px 15px;
+}
+
+@keyframes base62-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes feistel-link {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}

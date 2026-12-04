@@ -1,0 +1,73 @@
+---
+title: "Cómo se diseña un acortador de URL"
+description: "Cómo se genera el código de un enlace corto, cómo se recupera el contador tras un reinicio y cómo se resuelve el enlace."
+date: 2026-11-27
+tags:
+  - desarrollo
+  - bases de datos
+---
+import CounterRanges from "./counter-ranges.tsx";
+import RangeRecovery from "./range-recovery.tsx";
+import Feistel from "./feistel.tsx";
+import Base62 from "./base62.tsx";
+import ShortenUrl from "./shorten-url.tsx";
+
+En *System Design Guide for Software Professionals*, Dhirendra Sinha y Tejas Chopra explican cómo diseñar sistemas distribuidos. El libro introduce conceptos como el almacenamiento, las cachés y el reparto de carga, y los aplica a casos prácticos para mostrar qué se gana y qué se sacrifica con cada decisión. [Ficha del libro en Packt](https://www.packtpub.com/en-AT/product/system-design-guide-for-software-professionals-9781805124993).
+
+Elegí uno de esos casos, el acortador de URL, y lo implementé para llevar esas ideas a la práctica. El punto de partida es sencillo: asignar un código breve a una dirección y usarlo para redirigir al lector. A partir de ahí surgen las decisiones que recorro en este artículo: cómo repartir los códigos, cómo recuperar el contador tras un reinicio y cómo resolver un enlace corto.
+
+## Generar una URL corta
+
+Supongamos que quiero compartir una búsqueda con una dirección larga. Envío esa dirección al acortador y recibo un enlace terminado en `/Du9My1i`. El servicio guarda la asociación entre el código y la dirección original para que después pueda abrirla cualquier lector.
+
+<ShortenUrl client:load />
+
+### Qué caracteres usar y cuántos
+
+Elegí el alfabeto de a-z A-Z 0-9. Así, cada posición admite 62 valores (26+26+10) y el código se puede escribir con letras y números. La contrapartida es que hay que respetar las mayúsculas al copiarlo: `a` y `A` representan valores distintos.
+
+Siete caracteres dan margen suficiente para este proyecto. Con 62 opciones en cada posición, hay `62⁷` combinaciones: más de 3,5 billones de códigos distintos. Para hacerse una idea, incluso si se asignaran un millón de códigos nuevos al día, harían falta más de 9 600 años para recorrer todo ese espacio.
+
+### Convertir el identificador a base 62
+
+Para obtener el código, uso el alfabeto `0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ`. Divido el número entre 62. El resto selecciona un carácter del alfabeto y el cociente se convierte en la entrada de la siguiente división. El primer resto corresponde a las unidades, por eso cada carácter nuevo se escribe a su izquierda. En el ejemplo, **123456789123** cabe en siete caracteres: `2aL26yf`.
+
+<Base62 client:visible />
+
+## Problema del contador autoincremental
+
+La base 62 resuelve la longitud, aunque conserva el orden del contador. Los identificadores 9, 10 y 11 pasan a ser `0000009`, `000000a` y `000000b`. Un lector que recibe el segundo puede deducir los dos vecinos. El enlace resulta cómodo de compartir, pero también deja una pista sobre otros enlaces creados en ese momento.
+
+Una posibilidad sería sortear cada código y volver a intentarlo si ya está ocupado. Preferí conservar el contador y mezclar sus bits antes de convertirlos a base 62. Esto añade una transformación durante la creación y dificulta deducir el código siguiente a partir del anterior. El enlace sigue siendo público para quien conozca su código.
+
+### Mezclar el identificador con una red de Feistel
+
+A la izquierda aparecen códigos consecutivos como `0000001` y `0000002`. A la derecha, sus parejas tienen un aspecto aleatorio. Con una clave fija, Feistel empareja cada entrada con una salida distinta y utiliza todas las salidas. Esta correspondencia uno a uno se llama **biyección**. Puedes seguir cualquier flecha en sentido contrario y volver a una única entrada.
+
+La animación ilustra cuatro parejas con códigos de ejemplo. Con la misma clave, cada entrada conserva siempre su pareja. [Cifrado de Feistel en Wikipedia](https://es.wikipedia.org/wiki/Red_de_Feistel).
+
+<Feistel client:visible />
+
+## Cómo obtiene el proyecto los números del contador
+
+Si un único servidor entrega el siguiente número para cada enlace, todas las peticiones de creación dependen de él. En el capítulo 9, Sinha y Chopra proponen repartir ese trabajo entre varios servidores de contador. Un servicio de rangos divide la secuencia en bloques de un millón de números y asigna a cada servidor un bloque exclusivo. Cada servidor incrementa su contador localmente y solo pide otro rango cuando agota el suyo. Como los rangos no se solapan, dos servidores pueden generar números a la vez sin repetirlos. [Capítulo 9 de *System Design Guide for Software Professionals*](https://books.google.com/books?id=zYoYEQAAQBAJ&pg=PA176).
+
+En mi implementación, PostgreSQL se encarga de reservar los rangos. Cada bloque contiene mil números. El primero va del 0 al 999 y el siguiente, del 1000 al 1999. La base de datos elige y registra cada rango en una transacción para evitar que dos peticiones reserven el mismo bloque. El servicio en Go mantiene el contador en memoria y solicita otro rango al consumir el último número.
+
+### Recuperar un rango después de un reinicio
+
+El contador avanza en memoria y Go guarda su progreso en PostgreSQL cada 100 números. Si el proceso cae entre dos escrituras, el registro solo indica cuántos números se habían consumido al completar el último centenar.
+
+Supongamos que el proceso cae justo después de usar el **237**. PostgreSQL conserva el valor **200**, que corresponde a los primeros 200 números, del 0 al 199. Al arrancar, Go solo conoce ese valor y debe contar con que se haya usado cualquier número del 200 al 299. El servicio suma 100 al avance guardado, registra el nuevo valor y reanuda el contador en el **300**.
+
+<RangeRecovery client:visible />
+
+En este ejemplo se pierden 62 números sin usar, del 238 al 299, y se recuperan los 700 que van del 300 al 999. Guardar el avance con más frecuencia reduce la cantidad de números que pueden perderse tras una caída y aumenta las escrituras en PostgreSQL.
+
+## Abrir un enlace corto
+
+Finalmente, cuando un usuario solicita una URL corta, el navegador envía su código al acortador. El servicio busca la dirección original asociada a ese código y responde con una redirección HTTP. El navegador sigue la redirección y abre la página de destino.
+
+<ShortenUrl mode="unshorten" client:load />
+
+Puedes consultar el proyecto en el [repositorio del acortador](https://github.com/AbelHaro/url-shortener).

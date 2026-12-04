@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 225" role="img"
+  aria-label="Intercambio de una solicitud y una respuesta entre el cliente y el servidor" class="block w-full">
+  <path d="M166 100H314" fill="none" stroke="var(--diagram-accent)" stroke-opacity=".55" stroke-width="2" stroke-dasharray="4 5" />
+  <g fill="var(--card)" stroke="var(--border)">
+    <rect x="74" y="65" width="92" height="77" rx="10" />
+    <rect x="314" y="65" width="92" height="77" rx="10" />
+  </g>
+  <image href="__CLIENT__" x="93" y="76" width="54" height="54" class="dark:invert" />
+  <image href="__SERVER__" x="333" y="76" width="54" height="54" class="dark:invert" />
+  <g text-anchor="middle" fill="currentColor" font-size="14">
+    <text x="120" y="159">Cliente</text>
+    <text x="360" y="159">Servidor</text>
+  </g>
+  <g data-packet="" transform="translate(0 0)" opacity="0" aria-hidden="true">
+    <circle cx="120" cy="100" r="6" fill="var(--diagram-accent)" stroke="var(--card)" stroke-width="2" />
+    <rect x="8" y="20" width="224" height="40" rx="8" fill="var(--card)" stroke="var(--diagram-accent)" />
+    <text data-outbound="" x="120" y="40" text-anchor="middle" dominant-baseline="central"
+      fill="var(--foreground)" font-size="10" textLength="202" lengthAdjust="spacingAndGlyphs">__REQUEST_URL__</text>
+    <text data-inbound="" text-anchor="middle" dominant-baseline="central"
+      fill="var(--foreground)" font-size="10" style="visibility: hidden">
+      <tspan x="120" y="__RESPONSE_Y__">__RESPONSE_PATH__</tspan>
+      <tspan x="120" y="47">__RESPONSE_QUERY__</tspan>
+    </text>
+  </g>
+  <g data-code="">
+    <rect x="308" y="180" width="104" height="29" rx="6" fill="var(--card)" stroke="var(--border)" />
+    <text x="360" y="200" text-anchor="middle" fill="currentColor" font-size="14">__CODE__</text>
+  </g>
+</svg>

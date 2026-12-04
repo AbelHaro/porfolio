@@ -15,7 +15,7 @@ posts.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
     <title>Blog | Abel Haro Armero</title>
     <meta
       name="description"
-      content="Blog personal sobre libros y lecturas de Abel Haro Armero."
+      content="Artículos sobre desarrollo, tecnología y lecturas de Abel Haro Armero."
     />
     <script>
       const theme = localStorage.getItem("theme") || "system";
@@ -32,10 +32,10 @@ posts.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
       document.documentElement.dataset.theme = theme;
     </script>
   </head>
-  <body>
+  <body class="page-texture">
     <main class="min-h-screen">
       <div
-        class="mx-auto w-full max-w-4xl px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-12 sm:pb-16 space-y-8"
+        class="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-12 sm:pb-16 space-y-8"
       >
         <header class="space-y-3">
           <a
@@ -44,10 +44,10 @@ posts.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
           >
             ← Volver al portafolio
           </a>
-          <h1 class="text-3xl sm:text-4xl font-bold">Blog de lecturas</h1>
-          <p class="text-base sm:text-lg text-muted-foreground">
-            Reseñas sobre libros que vaya leyendo sobre desarrollo, tecnología y
-            otros temas de interés.
+          <h1 class="text-4xl sm:text-5xl font-bold tracking-tight">Blog</h1>
+          <p class="max-w-[65ch] text-base sm:text-lg text-muted-foreground">
+            Notas sobre desarrollo, tecnología y lecturas, con ejemplos visuales
+            para explorar cómo funcionan las cosas.
           </p>
         </header>
 
@@ -58,19 +58,22 @@ posts.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
                 Aún no hay entradas publicadas.
               </p>
             ) : (
-              <div class="grid gap-4">
+              <div class="divide-y divide-border border-y border-border">
                 {posts.map((post: CollectionEntry<"blog">) => (
-                  <article class="py-3 sm:py-4">
+                  <article class="py-6 sm:py-8">
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-2">
                       <h2 class="text-lg sm:text-xl font-semibold">
                         <a
-                          href={`/blog/${post.slug}`}
+                          href={`/blog/${post.id}`}
                           class="hover:text-custom-blue transition-colors"
                         >
                           {post.data.title}
                         </a>
                       </h2>
-                      <time class="text-xs sm:text-sm text-muted-foreground">
+                      <time
+                        datetime={post.data.date.toISOString()}
+                        class="shrink-0 text-xs sm:text-sm text-muted-foreground"
+                      >
                         {post.data.date.toLocaleDateString("es-ES", {
                           year: "numeric",
                           month: "long",
@@ -78,7 +81,7 @@ posts.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
                         })}
                       </time>
                     </div>
-                    <p class="mt-1 text-sm sm:text-base text-muted-foreground">
+                    <p class="mt-2 max-w-[65ch] text-sm sm:text-base leading-relaxed text-muted-foreground">
                       {post.data.description}
                     </p>
                   </article>

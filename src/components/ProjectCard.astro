@@ -13,18 +13,6 @@ const key = `projects.${index}`;
 
 <article class:list={["project-card", { wide, full }]}>
   {
-    project.category && (
-      <div class="eyebrow">
-        <>
-          <span data-i18n={`${key}.category`}>{project.category}</span>
-          <span class="status" data-i18n={`${key}.status`}>
-            {project.status}
-          </span>
-        </>
-      </div>
-    )
-  }
-  {
     project.visual === "tracking" ? (
       <div class="tracker-player">
         <video
@@ -57,63 +45,48 @@ const key = `projects.${index}`;
         <div class={`project-visual ${project.visual}`} aria-hidden="true">
           {project.visual === "links" ? (
             <div class="flow">
-              <span>https://…</span>
+              <span>example.com/article</span>
               <i>→</i>
-              <span>/abc</span>
+              <strong>/abc</strong>
             </div>
           ) : project.visual === "cpu" ? (
-            <>
-              <span class="signal">┌──┐__┌──┐__┌──┐</span>
-              <div class="chip">
-                <span>PicoProtocol</span>
-                <strong>16 BIT</strong>
-                <span>CPU / SRAM / I/O</span>
-              </div>
-              <span class="signal">__┌──┐__┌──┐__┌─</span>
-            </>
-          ) : project.visual === "tracking" ? (
-            <>
-              <div class="track one">
-                <span>ID 01</span>
-              </div>
-              <div class="track two">
-                <span>ID 02</span>
-              </div>
-              <span class="visual-caption">SORT · ByteTrack · DeepSORT</span>
-            </>
+            <div class="chip">
+              <strong>16-bit CPU</strong>
+              <span>SRAM</span>
+              <span>Digital I/O</span>
+            </div>
           ) : project.visual === "network" ? (
             <div class="flow">
               <span>MQTT</span>
               <i>↔</i>
-              <span>LoRa</span>
+              <strong>AlLoRa</strong>
               <i>↔</i>
               <span>MQTT</span>
             </div>
           ) : project.visual === "workflow" ? (
-            <div class="flow">
-              <span>01</span>
-              <i>→</i>
-              <span>02</span>
-              <i>→</i>
-              <span>03</span>
+            <div class="flow workflow-steps">
+              <span>LinkedIn</span>
+              <strong>LangGraph</strong>
+              <div class="workflow-outputs">
+                <span>CV / PDF</span>
+                <span>Telegram</span>
+              </div>
             </div>
           ) : project.visual === "inspection" ? (
-            <>
-              <div class="inspection-box">
+            <div class="inspection-line">
+              <div class="sample" />
+              <div class="sample detected">
                 <span>YOLO</span>
-                <div />
-                <div />
-                <div class="defect" />
               </div>
-              <span class="visual-caption">NVIDIA Jetson / TensorRT</span>
-            </>
+              <div class="sample" />
+            </div>
           ) : (
             <div class="flow">
-              <span>◉</span>
+              <span>IoT</span>
               <i>→</i>
-              <span>MQTT</span>
+              <strong>MQTT</strong>
               <i>→</i>
-              <span>▥</span>
+              <span>Web</span>
             </div>
           )}
         </div>
@@ -121,27 +94,18 @@ const key = `projects.${index}`;
     )
   }
   <h3 data-i18n={`${key}.title`}>{project.title}</h3>
-  <div class="project-links">
-    {
-      project.url && (
-        <a href={project.url} target="_blank" rel="noreferrer">
-          <>
-            <span data-i18n="actions.github">{content.actions.github}</span>
-            <span aria-hidden="true">↗</span>
-          </>
-        </a>
-      )
-    }{
-      project.productionUrl && (
-        <a href={project.productionUrl} target="_blank" rel="noreferrer">
-          <>
-            <span data-i18n="actions.demo">{content.actions.demo}</span>
-            <span aria-hidden="true">↗</span>
-          </>
-        </a>
-      )
-    }
-  </div>
+  {
+    project.category && (
+      <div class="project-meta">
+        <>
+          <span data-i18n={`${key}.category`}>{project.category}</span>
+          <span class="status" data-i18n={`${key}.status`}>
+            {project.status}
+          </span>
+        </>
+      </div>
+    )
+  }
   <p
     class="summary"
     data-i18n={`${key}.${project.summary ? "summary" : "description"}`}
@@ -179,6 +143,27 @@ const key = `projects.${index}`;
         ))
       }
     </ul>
+  </div>
+  <div class="project-links">
+    {
+      project.url && (
+        <a href={project.url} target="_blank" rel="noreferrer">
+          <>
+            <span data-i18n="actions.github">{content.actions.github}</span>
+            <span aria-hidden="true">↗</span>
+          </>
+        </a>
+      )
+    }{
+      project.productionUrl && (
+        <a href={project.productionUrl} target="_blank" rel="noreferrer">
+          <>
+            <span data-i18n="actions.demo">{content.actions.demo}</span>
+            <span aria-hidden="true">↗</span>
+          </>
+        </a>
+      )
+    }
   </div>
 </article>
 <script>
@@ -231,7 +216,7 @@ const key = `projects.${index}`;
   }
   .tracker-player {
     position: relative;
-    margin: 1rem 0 1.5rem;
+    margin: 0 0 1.25rem;
   }
   .video-toggle {
     position: absolute;
@@ -268,7 +253,7 @@ const key = `projects.${index}`;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    padding: 1.5rem;
+    padding: clamp(1rem, 3vw, 1.5rem);
     border: 1px solid var(--border);
     background: var(--card);
     border-radius: 1rem;
@@ -277,7 +262,8 @@ const key = `projects.${index}`;
   .project-card:hover {
     border-color: var(--muted-foreground);
   }
-  .eyebrow {
+  .project-meta {
+    margin-bottom: 0.75rem;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -308,7 +294,8 @@ const key = `projects.${index}`;
   .summary,
   .project-details p {
     font-size: 1rem;
-    line-height: 1.85;
+    max-width: 68ch;
+    line-height: 1.65;
     color: var(--muted-foreground);
   }
   .project-details {
@@ -318,6 +305,7 @@ const key = `projects.${index}`;
   .project-details summary {
     cursor: pointer;
     width: fit-content;
+    padding-block: 0.5rem;
   }
   .project-details p {
     padding-top: 0.8rem;
@@ -351,17 +339,25 @@ const key = `projects.${index}`;
     display: flex;
     flex-wrap: wrap;
     gap: 1rem;
-    margin-bottom: 1.25rem;
+    margin-top: 1rem;
+    border-top: 1px solid var(--border);
+    padding-top: 0.5rem;
     font-size: 0.9375rem;
+  }
+  .project-links:empty {
+    display: none;
   }
   .project-links a {
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    min-height: 44px;
+    text-decoration: underline;
+    text-decoration-color: var(--border);
     text-underline-offset: 4px;
   }
   .project-links a:hover {
-    text-decoration: underline;
+    text-decoration-color: currentColor;
   }
   a:focus-visible,
   summary:focus-visible {
@@ -371,7 +367,7 @@ const key = `projects.${index}`;
   }
   .project-visual {
     height: 150px;
-    margin: 1rem 0 1.5rem;
+    margin: 0 0 1.25rem;
     position: relative;
     display: flex;
     align-items: center;
@@ -379,97 +375,161 @@ const key = `projects.${index}`;
     gap: 1rem;
     overflow: hidden;
     border-radius: 0.5rem;
-    background: radial-gradient(circle, var(--border) 1px, transparent 1px) 0
-      0/12px 12px;
-    color: #397d6c;
+    background: color-mix(in srgb, currentColor 8%, var(--card));
+    color: var(--diagram-ink, #234e91);
+    padding: 0.75rem;
   }
   :global(.dark) .project-visual {
-    color: #8bc8b7;
+    color: var(--diagram-ink-dark, #a9c5ff);
   }
+  .project-visual.links {
+    --diagram-ink: #234e91;
+    --diagram-ink-dark: #a9c5ff;
+    --diagram-fill: #24447b;
+  }
+  .project-visual.cpu {
+    --diagram-ink: #67438a;
+    --diagram-ink-dark: #d9b8ff;
+    --diagram-fill: #563471;
+  }
+  .project-visual.network {
+    --diagram-ink: #156378;
+    --diagram-ink-dark: #8dd8ed;
+    --diagram-fill: #15546a;
+  }
+  .project-visual.workflow {
+    --diagram-ink: #85501d;
+    --diagram-ink-dark: #f4c38d;
+    --diagram-fill: #754016;
+  }
+  .project-visual.inspection {
+    --diagram-ink: #92394c;
+    --diagram-ink-dark: #ffabbc;
+    --diagram-fill: #812d43;
+  }
+  .project-visual.sensors {
+    --diagram-ink: #49622c;
+    --diagram-ink-dark: #c0d99b;
+    --diagram-fill: #3c5524;
+  }
+  .flow,
   .chip {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: 0.4rem;
+    justify-content: center;
+    gap: clamp(0.25rem, 1vw, 0.75rem);
+    font-size: clamp(0.625rem, 1.4vw, 0.875rem);
+  }
+  .flow span,
+  .flow strong,
+  .chip span,
+  .chip strong {
     background: var(--card);
     border: 1px solid currentColor;
-    outline: 4px solid var(--card);
-    padding: 1rem;
-    font-size: 0.55rem;
-    flex-shrink: 0;
+    padding: 0.35rem 0.5rem;
+    border-radius: 0.25rem;
   }
+  .flow strong,
   .chip strong {
-    font-size: 1.5rem;
-    letter-spacing: 0.1em;
-  }
-  .signal {
-    font-size: 0.8rem;
-    white-space: nowrap;
-    opacity: 0.65;
-  }
-  .flow {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    font-size: 0.7rem;
-  }
-  .flow span {
-    border: 1px solid var(--border);
-    background: var(--card);
-    padding: 0.6rem;
-    border-radius: 0.3rem;
+    background: var(--diagram-fill, #24447b);
+    color: #fff;
+    border-color: transparent;
   }
   .flow i {
     font-style: normal;
+    line-height: 1;
   }
-  .track {
-    position: absolute;
-    border: 1px solid currentColor;
-    width: 65px;
-    height: 75px;
-    background: color-mix(in srgb, currentColor 6%, transparent);
+  .project-visual.workflow {
+    height: auto;
+    min-height: 150px;
+    padding: 1.125rem 0.875rem;
   }
-  .track span {
-    position: absolute;
-    top: -17px;
-    font-size: 0.55rem;
+  .workflow-steps {
+    flex-direction: column;
+    gap: 0.75rem;
+    line-height: 1.15;
+    --workflow-line: var(--diagram-ink);
   }
-  .one {
-    left: 20%;
-    top: 32px;
-  }
-  .two {
-    right: 17%;
-    top: 48px;
-    width: 48px;
-    height: 58px;
-    opacity: 0.65;
-  }
-  .visual-caption {
-    position: absolute;
-    bottom: 7px;
-    font-size: 0.5rem;
-    letter-spacing: 0.04em;
-  }
-  .inspection-box {
-    display: flex;
-    gap: 1rem;
+  .workflow-steps strong {
     position: relative;
   }
-  .inspection-box > span {
+  .workflow-steps strong::before,
+  .workflow-steps strong::after {
+    content: "";
     position: absolute;
-    top: -24px;
-    font-size: 0.6rem;
+    left: 50%;
+    height: 0.45rem;
+    border-left: 1px solid var(--workflow-line);
   }
-  .inspection-box div {
-    width: 38px;
-    height: 38px;
+  .workflow-steps strong::before {
+    bottom: calc(100% + 1px);
+  }
+  .workflow-steps strong::after {
+    top: calc(100% + 1px);
+  }
+  :global(.dark) .workflow-steps {
+    --workflow-line: var(--diagram-ink-dark);
+  }
+  .workflow-outputs {
+    display: flex;
+    gap: 0.375rem;
+    position: relative;
+  }
+  .workflow-outputs::before {
+    content: "";
+    position: absolute;
+    inset: -0.3rem 25% 100%;
+    border: 1px solid currentColor;
+    border-bottom: 0;
+  }
+  .workflow-outputs span {
+    white-space: nowrap;
+  }
+  .chip {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.5rem;
+    text-align: center;
+    border: 1px dashed currentColor;
+    padding: 0.75rem;
+  }
+  .chip strong {
+    grid-column: 1 / -1;
+    font-size: 1rem;
+  }
+  .inspection-line {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.5rem, 4vw, 2rem);
+    padding: 0.75rem;
+    border-block: 1px solid currentColor;
+  }
+  .sample {
+    position: relative;
+    width: clamp(2rem, 8vw, 4rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
     border: 1px solid currentColor;
     background: var(--card);
   }
-  .inspection-box .defect {
-    border-style: dashed;
-    transform: rotate(12deg);
+  .detected::before {
+    content: "";
+    position: absolute;
+    inset: -0.3rem;
+    border: 1px dashed currentColor;
+  }
+  .detected::after {
+    content: "";
+    position: absolute;
+    inset: 36% 28% 42% 52%;
+    background: currentColor;
+    transform: rotate(-24deg);
+  }
+  .detected span {
+    position: absolute;
+    bottom: calc(100% + 0.4rem);
+    left: 0;
+    font-size: 0.625rem;
   }
   @media (min-width: 900px) {
     .wide {
@@ -477,9 +537,6 @@ const key = `projects.${index}`;
     }
     .wide h3 {
       font-size: 1.8rem;
-    }
-    .wide .project-visual {
-      height: 170px;
     }
   }
   @media (prefers-reduced-motion: reduce) {

@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-const steps = [
+const spanishSteps = [
   {
     title: "Guardar el avance",
     message:
@@ -23,7 +23,32 @@ const steps = [
   },
 ];
 
-export default function RangeRecovery() {
+const englishSteps = [
+  {
+    title: "Save progress",
+    message:
+      "After the first 200 numbers are used, Go saves 200 in PostgreSQL.",
+  },
+  {
+    title: "Lose the in-memory counter",
+    message:
+      "The process crashes just after using 237. PostgreSQL still holds 200.",
+  },
+  {
+    title: "Skip the uncertain block",
+    message:
+      "On startup, Go adds 100 to the saved count and records 300. This avoids reusing any number from 200 to 299.",
+  },
+  {
+    title: "Resume at 300",
+    message:
+      "The next number issued is 300. There are 700 usable numbers left in the original range.",
+  },
+];
+
+export default function RangeRecovery({ lang = "es" }: { lang?: "es" | "en" }) {
+  const english = lang === "en";
+  const steps = english ? englishSteps : spanishSteps;
   const [index, setIndex] = useState(0);
   const skipped = index >= 2;
   const resumed = index === steps.length - 1;
@@ -35,7 +60,9 @@ export default function RangeRecovery() {
       className="my-8 overflow-hidden rounded-xl border border-border bg-card text-card-foreground"
     >
       <figcaption className="border-b border-border px-4 py-4 font-semibold sm:px-6">
-        Del último registro al siguiente número
+        {english
+          ? "From saved progress to the next number"
+          : "Del último registro al siguiente número"}
       </figcaption>
       <div className="space-y-4 p-4 sm:p-6">
         <div aria-hidden="true">
@@ -58,19 +85,31 @@ export default function RangeRecovery() {
           <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
             <div>
               <span className="block font-mono font-semibold">0–199</span>
-              Registrado
+              {english ? "Recorded" : "Registrado"}
             </div>
             <div>
               <span className="block font-mono font-semibold">200–299</span>
               {skipped
-                ? "Descartado"
+                ? english
+                  ? "Skipped"
+                  : "Descartado"
                 : index === 1
-                  ? "Uso parcial"
-                  : "Sin usar"}
+                  ? english
+                    ? "Partly used"
+                    : "Uso parcial"
+                  : english
+                    ? "Unused"
+                    : "Sin usar"}
             </div>
             <div>
               <span className="block font-mono font-semibold">300–999</span>
-              {resumed ? "Reanudado" : "Sin usar"}
+              {resumed
+                ? english
+                  ? "Resumed"
+                  : "Reanudado"
+                : english
+                  ? "Unused"
+                  : "Sin usar"}
             </div>
           </div>
         </div>
@@ -89,14 +128,20 @@ export default function RangeRecovery() {
             disabled={index === 0}
             onClick={() => setIndex((current) => Math.max(0, current - 1))}
           >
-            Paso anterior
+            {english ? "Previous step" : "Paso anterior"}
           </button>
           <button
             type="button"
             className="min-h-11 rounded-md border border-border px-3 text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2"
             onClick={() => setIndex((current) => (current + 1) % steps.length)}
           >
-            {resumed ? "Volver al inicio" : "Siguiente paso"}
+            {resumed
+              ? english
+                ? "Back to start"
+                : "Volver al inicio"
+              : english
+                ? "Next step"
+                : "Siguiente paso"}
           </button>
         </div>
       </div>

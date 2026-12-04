@@ -34,7 +34,34 @@ const flows = {
   },
 };
 
-function createDiagram(input: string, output: string) {
+const englishFlows = {
+  shorten: {
+    title: "Create a short link",
+    inputLabel: "Original URL",
+    outputLabel: "Generated short URL",
+    input: originalUrl,
+    output: shortUrl,
+    steps: [
+      "The client sends the long URL.",
+      "The server generates the code.",
+      "The server returns the short URL with the code.",
+    ],
+  },
+  unshorten: {
+    title: "Open a short link",
+    inputLabel: "Short URL",
+    outputLabel: "Redirect destination",
+    input: shortUrl,
+    output: originalUrl,
+    steps: [
+      "The browser requests the short URL.",
+      "The server looks up the original URL for code Du9My1i.",
+      "The server sends a redirect, and the browser opens the original URL.",
+    ],
+  },
+};
+
+function createDiagram(input: string, output: string, lang: "es" | "en") {
   const queryStart = output.indexOf("?");
   const responsePath = queryStart < 0 ? output : output.slice(0, queryStart);
   const responseQuery = queryStart < 0 ? "" : output.slice(queryStart);
@@ -48,21 +75,38 @@ function createDiagram(input: string, output: string) {
       .replace("__RESPONSE_QUERY__", () =>
         responseQuery.replaceAll("&", "&amp;"),
       )
-      .replace("__CODE__", shortCode),
+      .replace("__CODE__", shortCode)
+      .replace("__CLIENT_LABEL__", lang === "en" ? "Client" : "Cliente")
+      .replace("__SERVER_LABEL__", lang === "en" ? "Server" : "Servidor")
+      .replace(
+        "__DIAGRAM_LABEL__",
+        lang === "en"
+          ? "A request and response between the client and the server"
+          : "Intercambio de una solicitud y una respuesta entre el cliente y el servidor",
+      ),
   };
 }
 
 const diagrams = {
-  shorten: createDiagram(originalUrl, shortUrl),
-  unshorten: createDiagram(shortUrl, originalUrl),
+  es: {
+    shorten: createDiagram(originalUrl, shortUrl, "es"),
+    unshorten: createDiagram(shortUrl, originalUrl, "es"),
+  },
+  en: {
+    shorten: createDiagram(originalUrl, shortUrl, "en"),
+    unshorten: createDiagram(shortUrl, originalUrl, "en"),
+  },
 };
 
 export default function ShortenUrl({
   mode = "shorten",
+  lang = "es",
 }: {
   mode?: keyof typeof flows;
+  lang?: "es" | "en";
 }) {
-  const flow = flows[mode];
+  const english = lang === "en";
+  const flow = (english ? englishFlows : flows)[mode];
   const root = useRef<HTMLElement>(null);
   const timeline = useRef<gsap.core.Timeline | null>(null);
   const [step, setStep] = useState(2);
@@ -168,7 +212,13 @@ export default function ShortenUrl({
           aria-pressed={paused}
           className="min-h-11 rounded-md border border-border px-3 text-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          {paused ? "Reproducir" : "Pausar"}
+          {english
+            ? paused
+              ? "Play"
+              : "Pause"
+            : paused
+              ? "Reproducir"
+              : "Pausar"}
         </button>
       </div>
       <div className="px-5 pt-5">
@@ -177,7 +227,7 @@ export default function ShortenUrl({
       </div>
       <div
         className="mx-3 my-4 rounded-lg border border-border bg-muted/45 [--diagram-accent:#315b9c] dark:[--diagram-accent:#9bbaff] sm:mx-5"
-        dangerouslySetInnerHTML={diagrams[mode]}
+        dangerouslySetInnerHTML={diagrams[lang][mode]}
       />
       <div className="border-t border-border px-5 py-5">
         <ol className="!m-0 !list-none space-y-2 !p-0 text-sm">

@@ -1,0 +1,10 @@
+---
+import BlogPost from "../../../components/blog/BlogPost.astro";
+import { blogRoutes } from "../../../lib/blog";
+
+export function getStaticPaths() {
+  return blogRoutes("en");
+}
+---
+
+<BlogPost {...Astro.props} lang="en" />

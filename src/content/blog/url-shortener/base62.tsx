@@ -12,7 +12,8 @@ for (let dividend = decimal; dividend > 0;) {
   dividend = quotient;
 }
 
-export default function Base62() {
+export default function Base62({ lang = "es" }: { lang?: "es" | "en" }) {
+  const english = lang === "en";
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const complete = index === divisions.length - 1;
@@ -41,7 +42,7 @@ export default function Base62() {
   return (
     <figure className="my-8 overflow-hidden rounded-xl border border-border bg-card text-card-foreground">
       <figcaption className="border-b border-border px-4 py-4 font-semibold sm:px-6">
-        De decimal a base 62
+        {english ? "From decimal to base 62" : "De decimal a base 62"}
       </figcaption>
       <div className="space-y-4 p-4 sm:p-6">
         <div
@@ -49,7 +50,9 @@ export default function Base62() {
           className="rounded-lg bg-muted p-4 sm:p-5"
         >
           <div className="text-sm text-muted-foreground">
-            División {index + 1} de {divisions.length}
+            {english
+              ? `Division ${index + 1} of ${divisions.length}`
+              : `División ${index + 1} de ${divisions.length}`}
           </div>
           <div
             key={index}
@@ -63,20 +66,22 @@ export default function Base62() {
                 </div>
                 <div
                   className="pr-3 pt-1 text-right font-semibold"
-                  aria-label={`Resto ${remainder}`}
+                  aria-label={`${english ? "Remainder" : "Resto"} ${remainder}`}
                 >
                   {remainder}
                 </div>
                 <div
                   className="px-2 pt-1 font-semibold"
-                  aria-label={`Cociente ${quotient}`}
+                  aria-label={`${english ? "Quotient" : "Cociente"} ${quotient}`}
                 >
                   {quotient}
                 </div>
               </div>
             </div>
             <div className="mt-3 text-sm">
-              El resto <strong>{remainder}</strong> aporta el carácter{" "}
+              {english ? "The remainder" : "El resto"}{" "}
+              <strong>{remainder}</strong>{" "}
+              {english ? "gives the character" : "aporta el carácter"}{" "}
               <strong className="rounded border border-border bg-card px-2 py-1">
                 {digit}
               </strong>
@@ -86,7 +91,13 @@ export default function Base62() {
         </div>
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <span className="text-sm text-muted-foreground">
-            {complete ? "Código de siete caracteres" : "Código parcial"}
+            {complete
+              ? english
+                ? "Seven-character code"
+                : "Código de siete caracteres"
+              : english
+                ? "Partial code"
+                : "Código parcial"}
           </span>
           <code
             key={result}
@@ -104,7 +115,17 @@ export default function Base62() {
               setPlaying(!playing);
             }}
           >
-            {playing ? "Pausar" : complete ? "Repetir" : "Reproducir"}
+            {english
+              ? playing
+                ? "Pause"
+                : complete
+                  ? "Replay"
+                  : "Play"
+              : playing
+                ? "Pausar"
+                : complete
+                  ? "Repetir"
+                  : "Reproducir"}
           </button>
           <button
             type="button"
@@ -115,7 +136,7 @@ export default function Base62() {
               setIndex(index - 1);
             }}
           >
-            Anterior
+            {english ? "Previous" : "Anterior"}
           </button>
           <button
             type="button"
@@ -126,7 +147,7 @@ export default function Base62() {
               setIndex(index + 1);
             }}
           >
-            Siguiente
+            {english ? "Next" : "Siguiente"}
           </button>
         </div>
       </div>

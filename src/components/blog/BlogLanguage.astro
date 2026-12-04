@@ -1,0 +1,22 @@
+---
+const { alternateUrl } = Astro.props as { alternateUrl?: string };
+---
+
+<script is:inline define:vars={{ alternateUrl }}>
+  (() => {
+    if (!alternateUrl) return;
+    let language = navigator.language.toLowerCase().startsWith("es")
+      ? "es"
+      : "en";
+    try {
+      const saved = localStorage.getItem("portfolio-language");
+      if (saved === "en" || saved === "es") language = saved;
+    } catch {
+      // The browser language remains available when storage is blocked.
+    }
+    if (language === document.documentElement.lang) return;
+    const target = new URL(alternateUrl, location.origin);
+    target.search = location.search;
+    location.replace(target);
+  })();
+</script>

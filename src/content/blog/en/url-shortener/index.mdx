@@ -1,0 +1,72 @@
+---
+title: "How a URL shortener is designed"
+description: "How a short link gets its code, how the counter recovers after a restart, and how the service resolves the link."
+date: 2026-11-27
+tags:
+  - development
+  - databases
+---
+import RangeRecovery from "../../url-shortener/range-recovery.tsx";
+import Feistel from "../../url-shortener/feistel.tsx";
+import Base62 from "../../url-shortener/base62.tsx";
+import ShortenUrl from "../../url-shortener/shorten-url.tsx";
+
+In *System Design Guide for Software Professionals*, Dhirendra Sinha and Tejas Chopra explain how to design distributed systems. The book introduces concepts such as storage, caching, and load balancing, then applies them to practical examples to show the trade-offs behind each decision. [Book listing on Packt](https://www.packtpub.com/en-AT/product/system-design-guide-for-software-professionals-9781805124993).
+
+I chose one of those examples, a URL shortener, and built it to put those ideas into practice. The basic idea is simple: assign a short code to a URL and use it to redirect the reader. This article covers how I allocate codes, recover the counter after a restart, and resolve a short link.
+
+## Generating a short URL
+
+Suppose I want to share a search with a long URL. I send that address to the shortener and get back a link ending in `/Du9My1i`. The service stores the mapping between the code and the original address so anyone with the link can open it later.
+
+<ShortenUrl lang="en" client:load />
+
+### Choosing the characters and code length
+
+I chose the alphabet a–z, A–Z, and 0–9. That gives each position 62 possible values (26 + 26 + 10) and keeps the code alphanumeric. The code is case-sensitive, so `a` and `A` represent different values.
+
+Seven characters give this project plenty of room. With 62 possibilities per position, there are `62⁷` combinations, or more than 3.5 trillion distinct codes. Even at a million new codes per day, it would take more than 9,600 years to use them all.
+
+### Converting the identifier to base 62
+
+To get the code, I use the alphabet `0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ`. I divide the number by 62. The remainder selects a character from the alphabet, and the quotient becomes the input to the next division. The first remainder is the least significant digit, so each new character goes to its left. In this example, **123456789123** fits in seven characters: `2aL26yf`.
+
+<Base62 lang="en" client:visible />
+
+## The problem with an incrementing counter
+
+Base 62 keeps the code short and preserves the counter's order. The identifiers 9, 10, and 11 become `0000009`, `000000a`, and `000000b`. A reader who receives the second link can guess the two alongside it. The link is easy to share, but it also gives away clues about other links created around the same time.
+
+One option is to generate a random code and try again if it's already taken. I kept the counter and scrambled its bits before converting it to base 62. This adds a transformation when creating a link and makes the next code harder to guess from the previous one. Anyone who knows the code can still open the link.
+
+### Scrambling the identifier with a Feistel network
+
+On the left are consecutive codes such as `0000001` and `0000002`. On the right are their random-looking counterparts. With a fixed key, the Feistel network maps each input to a different output and uses every possible output. That one-to-one correspondence is called a **bijection**. You can follow any arrow backwards to a unique input.
+
+The animation shows four example pairs. With the same key, each input always maps to the same output. [Feistel cipher on Wikipedia](https://en.wikipedia.org/wiki/Feistel_cipher).
+
+<Feistel lang="en" client:visible />
+
+## How the project allocates counter values
+
+If one server hands out the next number for every link, all creation requests depend on it. In chapter 9, Sinha and Chopra propose distributing that work across multiple counter servers. A range service divides the sequence into blocks of one million numbers and gives each server an exclusive block. Each server increments its counter locally and asks for another range when it runs out. Since the ranges do not overlap, two servers can generate values at the same time without reusing a number. [Chapter 9 of *System Design Guide for Software Professionals*](https://books.google.com/books?id=zYoYEQAAQBAJ&pg=PA176).
+
+In my implementation, PostgreSQL reserves the ranges. Each block contains a thousand numbers. The first covers 0 to 999 and the next covers 1000 to 1999. The database selects and records each range in one transaction so two requests cannot reserve the same block. The Go service keeps the counter in memory and requests another range when it uses up the current one.
+
+### Recovering a range after a restart
+
+The counter advances in memory, and Go saves its progress to PostgreSQL every 100 numbers. If the process crashes between writes, the database only records how many numbers had been used at the last completed group of 100.
+
+Suppose the process crashes just after using **237**. PostgreSQL still holds **200**, the count for the first 200 numbers, from 0 to 199. On startup, Go only has that saved value and must assume any number from 200 to 299 might already have been used. It adds 100 to the saved count, records the new value, and resumes at **300**.
+
+<RangeRecovery lang="en" client:visible />
+
+In this example, 62 unused numbers are lost, from 238 to 299, and the 700 numbers from 300 to 999 can still be used. Saving progress more often reduces the numbers lost in a crash and increases the number of writes to PostgreSQL.
+
+## Opening a short link
+
+Finally, when a user requests a short URL, the browser sends its code to the shortener. The service looks up the original address for that code and sends back an HTTP redirect. The browser follows the redirect and opens the destination page.
+
+<ShortenUrl lang="en" mode="unshorten" client:load />
+
+You can find the code in the [URL shortener repository](https://github.com/AbelHaro/url-shortener).

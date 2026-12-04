@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 225" role="img"
-  aria-label="Intercambio de una solicitud y una respuesta entre el cliente y el servidor" class="block w-full">
+  aria-label="__DIAGRAM_LABEL__" class="block w-full">
   <path d="M166 100H314" fill="none" stroke="var(--diagram-accent)" stroke-opacity=".55" stroke-width="2" stroke-dasharray="4 5" />
   <g fill="var(--card)" stroke="var(--border)">
     <rect x="74" y="65" width="92" height="77" rx="10" />
@@ -8,8 +8,8 @@
   <image href="__CLIENT__" x="93" y="76" width="54" height="54" class="dark:invert" />
   <image href="__SERVER__" x="333" y="76" width="54" height="54" class="dark:invert" />
   <g text-anchor="middle" fill="currentColor" font-size="14">
-    <text x="120" y="159">Cliente</text>
-    <text x="360" y="159">Servidor</text>
+    <text x="120" y="159">__CLIENT_LABEL__</text>
+    <text x="360" y="159">__SERVER_LABEL__</text>
   </g>
   <g data-packet="" transform="translate(0 0)" opacity="0" aria-hidden="true">
     <circle cx="120" cy="100" r="6" fill="var(--diagram-accent)" stroke="var(--card)" stroke-width="2" />

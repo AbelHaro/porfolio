@@ -4,7 +4,8 @@ const inputs = ["0000001", "0000002", "0000003", "0000004"];
 const codes = ["Qr7nB3s", "Du9My1i", "v4Ka8Px", "2tX6cLm"];
 const outputs = [1, 3, 0, 2];
 
-export default function Feistel() {
+export default function Feistel({ lang = "es" }: { lang?: "es" | "en" }) {
+  const english = lang === "en";
   const [selected, setSelected] = useState(0);
   const y = (row: number) => 50 + row * 39;
   const path = (input: number) =>
@@ -12,20 +13,27 @@ export default function Feistel() {
   return (
     <figure className="my-8 rounded-xl border border-border bg-card p-4 sm:p-6">
       <figcaption className="font-semibold">
-        Cuatro entradas, cuatro salidas
+        {english
+          ? "Four inputs, four outputs"
+          : "Cuatro entradas, cuatro salidas"}
       </figcaption>
       <svg
         viewBox="0 0 300 190"
         className="mx-auto my-3 block w-full max-w-sm"
-        aria-label={inputs.map((input, i) => `${input} a ${codes[outputs[i]]}`).join(". ")}
+        aria-label={inputs
+          .map(
+            (input, i) =>
+              `${input} ${english ? "to" : "a"} ${codes[outputs[i]]}`,
+          )
+          .join(". ")}
         role="img"
       >
         <g fill="currentColor" textAnchor="middle" fontSize="12">
           <text x="54" y="22">
-            Contador
+            {english ? "Counter" : "Contador"}
           </text>
           <text x="246" y="22">
-            Cifrado
+            {english ? "Cipher output" : "Cifrado"}
           </text>
         </g>
         {outputs.map((_, i) => (
@@ -83,7 +91,7 @@ export default function Feistel() {
           className="min-h-11 rounded-md border border-border px-3 text-sm hover:bg-muted"
           onClick={() => setSelected((selected + 1) % outputs.length)}
         >
-          Siguiente par
+          {english ? "Next pair" : "Siguiente par"}
         </button>
       </div>
     </figure>
